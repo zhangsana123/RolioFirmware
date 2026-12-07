@@ -58,20 +58,27 @@ struct kc_entry {
 	const char *label;
 };
 
+/*
+ * Single-character labels for narrow cells. Enter (0x28), Backspace (0x2A) and
+ * Shift (0xE1/E5) are rendered as pixel icons by keycode_to_label() instead of
+ * appearing here. Identifiers were chosen so no two keys in the Rolio keymap
+ * ever share the same glyph: Esc maps to ` (it sits where GRAVE would on the
+ * base layer), Tab to T, Space to _, Caps Lock to K.
+ */
 static const struct kc_entry label_table[] = {
-	{0x28, "EN"}, {0x29, "ES"}, {0x2A, "BS"}, {0x2B, "TB"}, {0x2C, "SP"},
+	{0x29, "`"}, {0x2B, "T"}, {0x2C, "_"},
 	{0x2D, "-"},  {0x2E, "="},  {0x2F, "["},  {0x30, "]"},  {0x31, "\\"},
 	{0x33, ";"},  {0x34, "'"},  {0x35, "`"},  {0x36, ","},  {0x37, "."},
-	{0x38, "/"},  {0x39, "CP"},
-	{0x46, "PR"}, {0x47, "SL"}, {0x48, "PA"}, {0x49, "IN"}, {0x4A, "HM"},
-	{0x4B, "PU"}, {0x4C, "DL"}, {0x4D, "ED"}, {0x4E, "PD"},
+	{0x38, "/"},  {0x39, "K"},
+	{0x46, "P"}, {0x47, "L"}, {0x48, "p"}, {0x49, "I"}, {0x4A, "H"},
+	{0x4B, "U"}, {0x4C, "D"}, {0x4D, "E"}, {0x4E, "N"},
 	{0x4F, ">"},  {0x50, "<"},  {0x51, "v"},  {0x52, "^"},
 	{0x54, "P/"}, {0x55, "P*"}, {0x56, "P-"}, {0x57, "P+"}, {0x58, "PE"},
 	{0x59, "P1"}, {0x5A, "P2"}, {0x5B, "P3"}, {0x5C, "P4"}, {0x5D, "P5"},
 	{0x5E, "P6"}, {0x5F, "P7"}, {0x60, "P8"}, {0x61, "P9"}, {0x62, "P0"},
 	{0x63, "P."},
-	{0xE0, "C"}, {0xE1, "S"}, {0xE2, "A"}, {0xE3, "G"},
-	{0xE4, "c"}, {0xE5, "s"}, {0xE6, "a"}, {0xE7, "g"},
+	{0xE0, "C"}, {0xE2, "A"}, {0xE3, "G"},
+	{0xE4, "c"}, {0xE6, "a"}, {0xE7, "g"},
 	{0x65, "AP"},
 };
 
@@ -85,9 +92,23 @@ static const char *lookup_label(uint16_t usage) {
 }
 
 /*
+ * Labels may carry a control prefix in the first byte so the renderer can pick
+ * a special layout instead of a plain string:
+ *   0x01 LBL_FKEY_STACK  - rest of string is ASCII digit(s), drawn as "F" over
+ *                          the number (option B: both fully readable in a 12px
+ *                          tall cell even when the cell is only 1 char wide).
+ *   0x02 LBL_ICON        - second byte is an icon id (ICON_* enum).
+ * Bytes below 0x20 are never produced for normal text, so there is no clash.
+ */
+#define LBL_FKEY_STACK 0x01
+#define LBL_ICON       0x02
+enum { ICON_ENTER = 1, ICON_BACKSPACE, ICON_SHIFT };
+
+/*
  * Convert a ZMK keycode (modifiers in bits 24..31, HID usage in low 16) into a
- * short human-readable label. Single char labels get a leading uppercase letter
- * / digit directly; everything else uses the table above.
+ * short human-readable label. Letters/digits map directly; F-keys get the
+ * stacked prefix; Enter/Backspace/Shift get an icon prefix; everything else
+ * uses the table above.
  */
 static void keycode_to_label(uint32_t kc, char *buf, size_t len) {
 	uint8_t mods = (kc >> 24) & 0xFF;
@@ -104,9 +125,17 @@ static void keycode_to_label(uint32_t kc, char *buf, size_t len) {
 		base[0] = '0';
 		base[1] = 0;
 	} else if (usage >= 0x3A && usage <= 0x45) {
-		snprintf(base, sizeof(base), "F%d", usage - 0x39);
+		base[0] = LBL_FKEY_STACK;
+		snprintf(base + 1, sizeof(base) - 1, "%d", usage - 0x39);
 	} else if (usage >= 0x68 && usage <= 0x73) {
-		snprintf(base, sizeof(base), "F%d", usage - 0x68 + 13);
+		base[0] = LBL_FKEY_STACK;
+		snprintf(base + 1, sizeof(base) - 1, "%d", usage - 0x68 + 13);
+	} else if (usage == 0x28) {
+		base[0] = LBL_ICON; base[1] = ICON_ENTER; base[2] = 0;
+	} else if (usage == 0x2A) {
+		base[0] = LBL_ICON; base[1] = ICON_BACKSPACE; base[2] = 0;
+	} else if (usage == 0xE1 || usage == 0xE5) {
+		base[0] = LBL_ICON; base[1] = ICON_SHIFT; base[2] = 0;
 	} else {
 		const char *lbl = lookup_label(usage);
 		if (lbl) {
@@ -116,7 +145,9 @@ static void keycode_to_label(uint32_t kc, char *buf, size_t len) {
 		}
 	}
 
-	if (mods) {
+	/* Modifier prefixes only make sense in front of a printable label; stacked
+	 * F-keys and icons carry their own layout and must not gain one. */
+	if (mods && (unsigned char)base[0] >= 0x20) {
 		char pre[5] = {0};
 		int p = 0;
 		if (mods & 0x01) pre[p++] = 'C';
@@ -243,10 +274,127 @@ static void binding_to_label(const struct zmk_behavior_binding *b, char *buf, si
  * stays sharp on the 1-bit Sharp memory LCD (antialiased fonts dither into an
  * unreadable blur). Each keycap is a filled block with the label drawn in the
  * inverted colour, matching the split-keymap preview style.
+ *
+ * All bitmaps below are stored column-major with bit 0 = top row, the same
+ * layout font5x7.h uses, so the draw loops are uniform.
  */
+
+/* Custom key icons (5 wide x 7 tall): Enter, Backspace, Shift. */
+static const uint8_t icon_bitmaps[][5] = {
+	{0x08, 0x38, 0x08, 0x0E, 0x00}, /* ICON_ENTER     (carriage return arrow) */
+	{0x08, 0x14, 0x22, 0x14, 0x3E}, /* ICON_BACKSPACE (left arrow + erase bar) */
+	{0x04, 0x06, 0x3F, 0x06, 0x04}, /* ICON_SHIFT     (up arrow) */
+};
+
+/* Tiny 3x5 digit font used for the number under the stacked "F". */
+static const uint8_t font3x5_digits[10][3] = {
+	{0x0E, 0x11, 0x0E}, {0x12, 0x1F, 0x10}, {0x19, 0x15, 0x12},
+	{0x11, 0x15, 0x0A}, {0x07, 0x04, 0x1F}, {0x17, 0x15, 0x09},
+	{0x0E, 0x15, 0x08}, {0x19, 0x05, 0x03}, {0x0A, 0x15, 0x0A},
+	{0x12, 0x15, 0x0E},
+};
+
+static void px(lv_obj_t *canvas, int x, int y, int cx, int cy, int cw, int ch,
+	       lv_color_t color) {
+	if (x >= cx && x < cx + cw && y >= cy && y < cy + ch) {
+		lv_canvas_set_px_color(canvas, x, y, color);
+	}
+}
+
+static void draw_font5x7_glyph(lv_obj_t *canvas, char c, int x, int y, int cx,
+			       int cy, int cw, int ch, lv_color_t color) {
+	unsigned char uc = (unsigned char)c;
+	if (uc < FONT5X7_FIRST || uc >= FONT5X7_FIRST + FONT5X7_COUNT) {
+		uc = '?';
+	}
+	int g = uc - FONT5X7_FIRST;
+	for (int col = 0; col < FONT5X7_GLYPH_W; col++) {
+		uint8_t bits = font5x7_data[g * FONT5X7_GLYPH_W + col];
+		for (int row = 0; row < FONT5X7_GLYPH_H; row++) {
+			if (!((bits >> row) & 1)) {
+				continue;
+			}
+			px(canvas, x + col, y + row, cx, cy, cw, ch, color);
+		}
+	}
+}
+
+static void draw_digit3x5(lv_obj_t *canvas, int d, int x, int y, int cx, int cy,
+			  int cw, int ch, lv_color_t color) {
+	if (d < 0 || d > 9) {
+		return;
+	}
+	for (int col = 0; col < 3; col++) {
+		uint8_t bits = font3x5_digits[d][col];
+		for (int row = 0; row < 5; row++) {
+			if (!((bits >> row) & 1)) {
+				continue;
+			}
+			px(canvas, x + col, y + row, cx, cy, cw, ch, color);
+		}
+	}
+}
+
+/* Stacked F-key: full-size "F" (5x7) over the number (3x5), centred in the
+ * cell. Fits a 12px tall key even when the width is only one glyph. */
+static void draw_stacked_fkey(lv_obj_t *canvas, int cx, int cy, int cw, int ch,
+			      lv_color_t color, const char *digits) {
+	int f_h = FONT5X7_GLYPH_H;
+	int d_h = 5;
+	int total = f_h + d_h;
+	if (total > ch) {
+		total = ch;
+	}
+	int y0 = cy + (ch - total) / 2;
+	draw_font5x7_glyph(canvas, 'F', cx + (cw - FONT5X7_GLYPH_W) / 2, y0, cx, cy,
+			   cw, ch, color);
+	int nd = 0;
+	while (digits[nd]) {
+		nd++;
+	}
+	int dw = nd * 3 + (nd > 0 ? (nd - 1) : 0); /* 3px digit + 1px gap */
+	int dx = cx + (cw - dw) / 2;
+	for (int i = 0; i < nd; i++) {
+		char c = digits[i];
+		if (c < '0' || c > '9') {
+			continue;
+		}
+		draw_digit3x5(canvas, c - '0', dx + i * 4, y0 + f_h, cx, cy, cw, ch,
+			      color);
+	}
+}
+
+static void draw_icon(lv_obj_t *canvas, int cx, int cy, int cw, int ch,
+		      lv_color_t color, uint8_t id) {
+	if (id < ICON_ENTER || id > ICON_SHIFT) {
+		return;
+	}
+	const uint8_t *bmp = icon_bitmaps[id - ICON_ENTER];
+	int x = cx + (cw - 5) / 2;
+	int y = cy + (ch - 7) / 2;
+	for (int col = 0; col < 5; col++) {
+		uint8_t bits = bmp[col];
+		for (int row = 0; row < 7; row++) {
+			if (!((bits >> row) & 1)) {
+				continue;
+			}
+			px(canvas, x + col, y + row, cx, cy, cw, ch, color);
+		}
+	}
+}
+
 static void draw_pixel_text(lv_obj_t *canvas, int cx, int cy, int cw, int ch,
 			    lv_color_t color, const char *str) {
 	if (str == NULL || str[0] == 0) {
+		return;
+	}
+	unsigned char head = (unsigned char)str[0];
+	if (head == LBL_FKEY_STACK) {
+		draw_stacked_fkey(canvas, cx, cy, cw, ch, color, str + 1);
+		return;
+	}
+	if (head == LBL_ICON) {
+		draw_icon(canvas, cx, cy, cw, ch, color, (unsigned char)str[1]);
 		return;
 	}
 	int len = 0;
@@ -269,24 +417,8 @@ static void draw_pixel_text(lv_obj_t *canvas, int cx, int cy, int cw, int ch,
 	}
 	int ty = cy + (ch - FONT5X7_GLYPH_H) / 2;
 	for (int ci = 0; ci < len; ci++) {
-		unsigned char c = (unsigned char)str[ci];
-		if (c < FONT5X7_FIRST || c >= FONT5X7_FIRST + FONT5X7_COUNT) {
-			c = '?';
-		}
-		int g = c - FONT5X7_FIRST;
-		for (int col = 0; col < FONT5X7_GLYPH_W; col++) {
-			uint8_t bits = font5x7_data[g * FONT5X7_GLYPH_W + col];
-			for (int row = 0; row < FONT5X7_GLYPH_H; row++) {
-				if (!((bits >> row) & 1)) {
-					continue;
-				}
-				int px = tx + ci * FONT5X7_ADVANCE + col;
-				int py = ty + row;
-				if (px >= cx && px < cx + cw && py >= cy && py < cy + ch) {
-					lv_canvas_set_px_color(canvas, px, py, color);
-				}
-			}
-		}
+		draw_font5x7_glyph(canvas, str[ci], tx + ci * FONT5X7_ADVANCE, ty, cx,
+				   cy, cw, ch, color);
 	}
 }
 
@@ -298,6 +430,9 @@ static void ensure_dsc(void) {
 		return;
 	}
 	lv_draw_rect_dsc_init(&keycap_dsc);
+	/* Key block uses the foreground colour; the label inside is drawn in the
+	 * background colour. Both follow the global invert option so the preview
+	 * stays consistent with the rest of the status screen. */
 	keycap_dsc.bg_color = LVGL_FOREGROUND;
 	keycap_dsc.bg_opa = LV_OPA_COVER;
 	keycap_dsc.border_width = 0;
