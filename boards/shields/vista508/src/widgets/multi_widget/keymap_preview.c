@@ -17,6 +17,7 @@
 
 #include <zephyr/kernel.h>
 #include <zephyr/sys/util.h>
+#include <zephyr/devicetree.h>
 #include <string.h>
 #include <stdio.h>
 
@@ -133,21 +134,54 @@ static void keycode_to_label(uint32_t kc, char *buf, size_t len) {
 /* ========================================================================= */
 
 /*
+ * Match a behavior by comparing binding.behavior_dev against the EXACT device
+ * name string the keymap stores there. ZMK stores DEVICE_DT_NAME(behavior_node)
+ * in behavior_dev (see ZMK_KEYMAP_EXTRACT_BINDING), so comparing against the
+ * same macro applied to the same node is guaranteed to match, regardless of
+ * whether this ZMK build names behaviors by label or by node name. Behaviors
+ * not present in the build resolve to NULL and are simply never matched.
+ */
+#define BEH_NAME(lbl)                                                               \
+	COND_CODE_1(DT_NODE_HAS_STATUS(DT_NODELABEL(lbl), okay),                        \
+		    (DEVICE_DT_NAME(DT_NODELABEL(lbl))), (NULL))
+
+static const char *const beh_kp      = BEH_NAME(kp);
+static const char *const beh_trans   = BEH_NAME(trans);
+static const char *const beh_none    = BEH_NAME(none);
+static const char *const beh_mt      = BEH_NAME(mt);
+static const char *const beh_lt      = BEH_NAME(lt);
+static const char *const beh_sk      = BEH_NAME(sk);
+static const char *const beh_mo      = BEH_NAME(mo);
+static const char *const beh_to      = BEH_NAME(to);
+static const char *const beh_tog     = BEH_NAME(tog);
+static const char *const beh_bl      = BEH_NAME(bl);
+static const char *const beh_mkp     = BEH_NAME(mkp);
+/* custom hold-tap behaviors whose tap action is &kp (param2 = tap keycode) */
+static const char *const beh_btkp    = BEH_NAME(btkp);
+static const char *const beh_usb_tog = BEH_NAME(usb_tog);
+static const char *const beh_btclr   = BEH_NAME(btclr_kp);
+static const char *const beh_mtos    = BEH_NAME(mtos);
+
+static bool beh_eq(const char *dev, const char *name) {
+	return name != NULL && dev != NULL && strcmp(dev, name) == 0;
+}
+
+/*
  * Read the binding for a position on the highest active layer. If it is
  * &trans, walk down the active layer stack to find the first non-transparent
  * binding, so the preview shows what actually fires.
  */
 static const struct zmk_behavior_binding *resolve_binding(uint8_t position) {
 	for (int8_t layer = zmk_keymap_highest_layer_active(); layer >= 0; layer--) {
-		if (!zmk_keymap_layer_active(layer)) {
+		zmk_keymap_layer_id_t id = zmk_keymap_layer_index_to_id(layer);
+		if (!zmk_keymap_layer_active(id)) {
 			continue;
 		}
-		zmk_keymap_layer_id_t id = zmk_keymap_layer_index_to_id(layer);
 		const struct zmk_behavior_binding *b = zmk_keymap_get_layer_binding_at_idx(id, position);
 		if (b == NULL || b->behavior_dev == NULL) {
 			continue;
 		}
-		if (strcmp(b->behavior_dev, "trans") != 0) {
+		if (!beh_eq(b->behavior_dev, beh_trans)) {
 			return b;
 		}
 	}
@@ -161,27 +195,42 @@ static void binding_to_label(const struct zmk_behavior_binding *b, char *buf, si
 	}
 	const char *dev = b->behavior_dev;
 
-	if (strcmp(dev, "kp") == 0) {
+	if (beh_eq(dev, beh_none)) {
+		buf[0] = 0;
+		return;
+	}
+	if (beh_eq(dev, beh_kp) || beh_eq(dev, beh_sk)) {
 		keycode_to_label(b->param1, buf, len);
 		return;
 	}
-	if (strcmp(dev, "lt") == 0 || strcmp(dev, "mt") == 0) {
-		/* param1 = layer, param2 = tap keycode */
+	/* Hold-tap / layer-tap / custom kp-tap: param2 is the tap keycode */
+	if (beh_eq(dev, beh_mt) || beh_eq(dev, beh_lt) ||
+	    beh_eq(dev, beh_btkp) || beh_eq(dev, beh_usb_tog) ||
+	    beh_eq(dev, beh_btclr) || beh_eq(dev, beh_mtos)) {
 		keycode_to_label(b->param2, buf, len);
 		return;
 	}
-	if (strcmp(dev, "mo") == 0 || strcmp(dev, "to") == 0 || strcmp(dev, "tog") == 0) {
+	/* Layer-switchers: param1 is a layer index */
+	if (beh_eq(dev, beh_mo) || beh_eq(dev, beh_to) || beh_eq(dev, beh_tog)) {
 		zmk_keymap_layer_id_t id = zmk_keymap_layer_index_to_id(b->param1);
 		const char *name = zmk_keymap_layer_name(id);
 		if (name && name[0]) {
 			snprintf(buf, len, "L%.2s", name);
 		} else {
-			snprintf(buf, len, "L%d", b->param1);
+			snprintf(buf, len, "L%d", (int)b->param1);
 		}
 		return;
 	}
+	if (beh_eq(dev, beh_bl)) {
+		snprintf(buf, len, "BL");
+		return;
+	}
+	if (beh_eq(dev, beh_mkp)) {
+		snprintf(buf, len, "M");
+		return;
+	}
 
-	/* Unknown / custom behavior (td1, btkp, mkp, bl, ...): show its name. */
+	/* Unknown / custom behavior (td1, scw, out, soft_off, ...): show its name. */
 	snprintf(buf, len, "%.3s", dev);
 }
 
