@@ -53,3 +53,8 @@ void typing_animation_init(void);
 void typing_animation_start(void);
 void typing_animation_stop(void);
 void draw_typing_animation(lv_obj_t *canvas);
+
+void keymap_preview_init(void);
+void draw_keymap_preview(lv_obj_t *canvas);
+void keymap_preview_start_refresh(void);
+void keymap_preview_stop_refresh(void);

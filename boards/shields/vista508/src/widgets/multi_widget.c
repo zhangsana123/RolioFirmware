@@ -43,7 +43,8 @@ static sys_slist_t widgets = SYS_SLIST_STATIC_INIT(&widgets);
 enum multi_widget_display_mode {
     MULTI_WIDGET_MODE_WPM_STEVE,
     MULTI_WIDGET_MODE_WPM_GRAPH,
-    MULTI_WIDGET_MODE_MODIFIERS
+    MULTI_WIDGET_MODE_MODIFIERS,
+    MULTI_WIDGET_MODE_KEYMAP
 };
 
 
@@ -126,16 +127,25 @@ static void draw_multi_widget(struct zmk_widget_multi_status *widget) {
         return;
     }
 
-    /* 6. Default view: WPM Chart, Modifiers or Typing Animation */
+    /* 6. Default view: Keymap, WPM Chart, Modifiers or Typing Animation */
     bool show_mods_auto = mod_auto_show && modifier_indicator_is_active();
 
-    if (display_mode == MULTI_WIDGET_MODE_WPM_GRAPH && !show_mods_auto) {
+    if (display_mode == MULTI_WIDGET_MODE_KEYMAP) {
+        draw_keymap_preview(canvas);
+    } else if (display_mode == MULTI_WIDGET_MODE_WPM_GRAPH && !show_mods_auto) {
         draw_wpm_chart(canvas);
     } else if (display_mode == MULTI_WIDGET_MODE_MODIFIERS || show_mods_auto) {
         lv_canvas_fill_bg(canvas, LVGL_BACKGROUND, LV_OPA_COVER);
         draw_modifier_indicator(canvas);
     } else {
         draw_typing_animation(canvas);
+    }
+
+    /* Start/stop the 1s refresh tick used to pick up ZMK Studio edits live. */
+    if (display_mode == MULTI_WIDGET_MODE_KEYMAP) {
+        keymap_preview_start_refresh();
+    } else {
+        keymap_preview_stop_refresh();
     }
 }
 
@@ -150,7 +160,8 @@ static void layer_status_update_cb(uint8_t index) {
 
         bool now_is_settings = (widget->layer_index == CONFIG_VISTA508_SETTINGS_LAYER);
 
-        if (previous_was_settings != now_is_settings) {
+        if (previous_was_settings != now_is_settings ||
+            display_mode == MULTI_WIDGET_MODE_KEYMAP) {
             needs_redraw = true;
         }
     }
@@ -173,7 +184,7 @@ ZMK_SUBSCRIPTION(multi_layer_status, zmk_layer_state_changed);
 
 
 void vista508_wpm_mode_toggle(void) {
-    display_mode = (display_mode + 1) % 3;
+    display_mode = (display_mode + 1) % 4;
 
     struct zmk_widget_multi_status *widget;
     SYS_SLIST_FOR_EACH_CONTAINER(&widgets, widget, node) {
@@ -302,6 +313,7 @@ void zmk_widget_multi_halt_animations(void) {
     typing_animation_stop();
     hello_animation_stop();
     pairing_animations_stop();
+    keymap_preview_stop_refresh();
 }
 
 
@@ -314,6 +326,7 @@ int zmk_widget_multi_status_init(struct zmk_widget_multi_status *widget, lv_obj_
     pairing_init();
     typing_animation_init();
     modifier_indicator_init();
+    keymap_preview_init();
 
     draw_multi_widget(widget);
 

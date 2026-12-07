@@ -45,6 +45,8 @@ void draw_wpm_text_notification(lv_obj_t *canvas, int display_mode) {
         lv_canvas_draw_text(canvas, 0, yOffset + 20, DISPLAY_WIDTH, &style_label_18_center, "Show\nWPM Graph");
     } else if (display_mode == 2) { // MULTI_WIDGET_MODE_MODIFIERS
         lv_canvas_draw_text(canvas, 0, yOffset + 20, DISPLAY_WIDTH, &style_label_18_center, "Show\nModifiers");
+    } else if (display_mode == 3) { // MULTI_WIDGET_MODE_KEYMAP
+        lv_canvas_draw_text(canvas, 0, yOffset + 20, DISPLAY_WIDTH, &style_label_18_center, "Show\nKeymap");
     } else {
         lv_canvas_draw_text(canvas, 0, yOffset + 20, DISPLAY_WIDTH, &style_label_18_center, "Show\nWPM Steve");
     }
