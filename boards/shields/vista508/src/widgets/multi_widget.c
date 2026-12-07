@@ -41,14 +41,13 @@ static sys_slist_t widgets = SYS_SLIST_STATIC_INIT(&widgets);
 
 
 enum multi_widget_display_mode {
-    MULTI_WIDGET_MODE_WPM_STEVE,
     MULTI_WIDGET_MODE_WPM_GRAPH,
     MULTI_WIDGET_MODE_MODIFIERS,
     MULTI_WIDGET_MODE_KEYMAP
 };
 
 
-static enum multi_widget_display_mode display_mode = MULTI_WIDGET_MODE_WPM_GRAPH;
+static enum multi_widget_display_mode display_mode = MULTI_WIDGET_MODE_KEYMAP;
 static bool wpm_mode_text_active = false;
 static void wpm_mode_text_timeout_handler(struct k_work *work);
 K_WORK_DELAYABLE_DEFINE(wpm_mode_text_timeout_work, wpm_mode_text_timeout_handler);
@@ -78,7 +77,7 @@ static void draw_multi_widget(struct zmk_widget_multi_status *widget) {
     lv_canvas_draw_rect(canvas, 1, 1, DISPLAY_WIDTH - 1, WIDGET_HEIGHT, &style_rect_border);
 
     /* 2. Handle inactive board / sleep state */
-    if (!board_is_active && display_mode == MULTI_WIDGET_MODE_WPM_STEVE) {
+    if (!board_is_active) {
         draw_sleep_image(canvas);
         return;
     }
@@ -134,11 +133,9 @@ static void draw_multi_widget(struct zmk_widget_multi_status *widget) {
         draw_keymap_preview(canvas);
     } else if (display_mode == MULTI_WIDGET_MODE_WPM_GRAPH && !show_mods_auto) {
         draw_wpm_chart(canvas);
-    } else if (display_mode == MULTI_WIDGET_MODE_MODIFIERS || show_mods_auto) {
+    } else {
         lv_canvas_fill_bg(canvas, LVGL_BACKGROUND, LV_OPA_COVER);
         draw_modifier_indicator(canvas);
-    } else {
-        draw_typing_animation(canvas);
     }
 
     /* Start/stop the 1s refresh tick used to pick up ZMK Studio edits live. */
@@ -184,7 +181,7 @@ ZMK_SUBSCRIPTION(multi_layer_status, zmk_layer_state_changed);
 
 
 void vista508_wpm_mode_toggle(void) {
-    display_mode = (display_mode + 1) % 4;
+    display_mode = (display_mode + 1) % 3;
 
     struct zmk_widget_multi_status *widget;
     SYS_SLIST_FOR_EACH_CONTAINER(&widgets, widget, node) {
@@ -310,7 +307,6 @@ bool zmk_widget_multi_should_redraw_for_modifiers(void) {
  * visual animation timers so the CPU can rest.
  */
 void zmk_widget_multi_halt_animations(void) {
-    typing_animation_stop();
     hello_animation_stop();
     pairing_animations_stop();
     keymap_preview_stop_refresh();
@@ -324,7 +320,6 @@ int zmk_widget_multi_status_init(struct zmk_widget_multi_status *widget, lv_obj_
 
     hello_animation_init();
     pairing_init();
-    typing_animation_init();
     modifier_indicator_init();
     keymap_preview_init();
 

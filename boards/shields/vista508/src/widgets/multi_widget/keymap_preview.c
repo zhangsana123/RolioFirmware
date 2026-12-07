@@ -42,7 +42,7 @@ static const uint8_t row_counts[] = {12, 12, 14, 10};
 /* Key cell width per row (px). Cells are as wide as the 128px canvas allows. */
 static const uint8_t row_key_w[] = {9, 9, 7, 11};
 static const uint8_t row_gap = 1;
-static const uint8_t row_key_h = 12;
+static const uint8_t row_key_h = 10;
 static const uint8_t row_gap_y = 2;
 
 /* ========================================================================= */
@@ -195,7 +195,7 @@ static void ensure_dsc(void) {
 		return;
 	}
 	lv_draw_label_dsc_init(&label_dsc);
-	label_dsc.font = &lv_font_montserrat_10;
+	label_dsc.font = &lv_font_montserrat_8;
 	label_dsc.color = LVGL_FOREGROUND;
 	label_dsc.align = LV_TEXT_ALIGN_CENTER;
 
