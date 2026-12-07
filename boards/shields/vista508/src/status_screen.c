@@ -67,19 +67,19 @@ int zmk_widget_status_init(struct zmk_widget_status *widget, lv_obj_t *parent) {
 
     lv_obj_t *batteryArea = lv_canvas_create(widget->obj);
     lv_obj_align(batteryArea, LV_ALIGN_TOP_LEFT, 0, 0);
-    lv_canvas_set_buffer(batteryArea, widget->cbuf0, DISPLAY_WIDTH, 18, LV_IMG_CF_TRUE_COLOR);
+    lv_canvas_set_buffer(batteryArea, widget->cbuf0, DISPLAY_WIDTH, 16, LV_IMG_CF_TRUE_COLOR);
 
     lv_obj_t *multiArea = lv_canvas_create(widget->obj);
-    lv_obj_align(multiArea, LV_ALIGN_TOP_LEFT, 0, 20);
-    lv_canvas_set_buffer(multiArea, widget->cbuf1, DISPLAY_WIDTH, 54, LV_IMG_CF_TRUE_COLOR);
+    lv_obj_align(multiArea, LV_ALIGN_TOP_LEFT, 0, 17);
+    lv_canvas_set_buffer(multiArea, widget->cbuf1, DISPLAY_WIDTH, MULTI_WIDGET_HEIGHT, LV_IMG_CF_TRUE_COLOR);
 
     lv_obj_t *outputInfoArea = lv_canvas_create(widget->obj);
-    lv_obj_align(outputInfoArea, LV_ALIGN_TOP_LEFT, 0, 76);
-    lv_canvas_set_buffer(outputInfoArea, widget->cbuf2, DISPLAY_WIDTH, 24, LV_IMG_CF_TRUE_COLOR);
+    lv_obj_align(outputInfoArea, LV_ALIGN_TOP_LEFT, 0, 82);
+    lv_canvas_set_buffer(outputInfoArea, widget->cbuf2, DISPLAY_WIDTH, 28, LV_IMG_CF_TRUE_COLOR);
 
     lv_obj_t *bottom = lv_canvas_create(widget->obj);
-    lv_obj_align(bottom, LV_ALIGN_TOP_LEFT, 0, 102);
-    lv_canvas_set_buffer(bottom, widget->cbuf3, DISPLAY_WIDTH, 26, LV_IMG_CF_TRUE_COLOR);
+    lv_obj_align(bottom, LV_ALIGN_TOP_LEFT, 0, 110);
+    lv_canvas_set_buffer(bottom, widget->cbuf3, DISPLAY_WIDTH, 18, LV_IMG_CF_TRUE_COLOR);
 
     lv_obj_t *art = lv_animimg_create(widget->obj);
     lv_obj_align(art, LV_ALIGN_TOP_RIGHT, 0, -30);

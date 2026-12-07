@@ -73,7 +73,7 @@ static void draw_multi_widget(struct zmk_widget_multi_status *widget) {
 
     /* 1. Draw base background and border */
     lv_canvas_fill_bg(canvas, LVGL_BACKGROUND, LV_OPA_COVER);
-    const int WIDGET_HEIGHT = 82;
+    const int WIDGET_HEIGHT = MULTI_WIDGET_HEIGHT;
     lv_canvas_draw_rect(canvas, 1, 1, DISPLAY_WIDTH - 1, WIDGET_HEIGHT, &style_rect_border);
 
     /* 2. Handle inactive board / sleep state */

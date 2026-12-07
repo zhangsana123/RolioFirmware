@@ -28,10 +28,10 @@
 struct zmk_widget_status {
     sys_snode_t node;
     lv_obj_t *obj;
-    lv_color_t cbuf0[DISPLAY_WIDTH * 18];
-    lv_color_t cbuf1[DISPLAY_WIDTH * 54];
-    lv_color_t cbuf2[DISPLAY_WIDTH * 24];
-    lv_color_t cbuf3[DISPLAY_WIDTH * 26];
+    lv_color_t cbuf0[DISPLAY_WIDTH * 16];
+    lv_color_t cbuf1[DISPLAY_WIDTH * 64];
+    lv_color_t cbuf2[DISPLAY_WIDTH * 28];
+    lv_color_t cbuf3[DISPLAY_WIDTH * 18];
 
     struct zmk_widget_battery_status battery_widget;
     struct zmk_widget_multi_status multi_widget;

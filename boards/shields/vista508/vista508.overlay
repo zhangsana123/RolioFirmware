@@ -12,6 +12,7 @@
         serial-vcom-inversion;
         serial-vcom-interval = <17>;
         dma-mode;
+        rotate-180;
         reg = <0>;
         width = <128>;
         height = <128>;

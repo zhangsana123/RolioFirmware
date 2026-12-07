@@ -86,7 +86,7 @@ static void draw_output_info(struct zmk_widget_output_status *widget) {
         // Draw the label
         lv_canvas_draw_text(canvas, 5, 4, 100, &style_label_18_center_bg, "USB Out");
         // Draw the current profile indicator
-        uint8_t xOffset = 129;
+        uint8_t xOffset = DISPLAY_WIDTH - 15;
         uint8_t yOffset = 14;
         char profileNumber[4] = {};
         sprintf(profileNumber, "%d", (uint8_t)widget->active_profile_index + 1);
@@ -107,7 +107,7 @@ static void draw_output_info(struct zmk_widget_output_status *widget) {
         }
     } else {
         // Draw circles
-        uint8_t xOffset = 15;
+        uint8_t xOffset = 14;
         uint8_t yOffset = 15;
         for (int i = 0; i < 5; i++) {
             bool selected = i == widget->active_profile_index;
@@ -134,7 +134,7 @@ static void draw_output_info(struct zmk_widget_output_status *widget) {
                 lv_canvas_draw_arc(canvas, xOffset, yOffset, 13, 0, 359, &style_arc_2);
                 lv_canvas_draw_text(canvas, xOffset - 8, yOffset - 11, 16, &style_label_18_center, label);
             }
-            xOffset += 29;
+            xOffset += (DISPLAY_WIDTH - 28) / 4;
         }
     }
 }

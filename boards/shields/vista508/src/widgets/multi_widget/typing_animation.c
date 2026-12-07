@@ -173,7 +173,7 @@ void typing_animation_stop(void) {
 /* ========================================================================= */
 void draw_typing_animation(lv_obj_t *canvas) {
     const uint8_t yOffset = 0;
-    const int WIDGET_HEIGHT = 82;
+    const int WIDGET_HEIGHT = MULTI_WIDGET_HEIGHT;
 
     lv_draw_img_dsc_t img_dsc;
     lv_draw_img_dsc_init(&img_dsc);

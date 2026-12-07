@@ -22,6 +22,8 @@
 #define DISPLAY_WIDTH 128
 #define DISPLAY_HEIGHT 128
 
+#define MULTI_WIDGET_HEIGHT 64
+
 #define WPM_SAMPLES 20
 
 #define LVGL_BACKGROUND IS_ENABLED(CONFIG_VISTA508_WIDGET_INVERTED) ? lv_color_black() : lv_color_white()

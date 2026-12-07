@@ -32,7 +32,7 @@ static uint8_t wpm_history[WPM_SAMPLES] = {0};
 /* ========================================================================= */
 void draw_wpm_chart(lv_obj_t *canvas) {
     const uint8_t yOffset = 0;
-    const int WPM_HEIGHT = 82;
+    const int WPM_HEIGHT = MULTI_WIDGET_HEIGHT;
 
     char wpm_text[6] = {};
     snprintf(wpm_text, sizeof(wpm_text), "%d", wpm_history[WPM_SAMPLES - 1]);

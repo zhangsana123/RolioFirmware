@@ -66,15 +66,14 @@ static void draw_pill_img(lv_obj_t *canvas, int x, int y, int w, int h, const lv
 
 void draw_modifier_indicator(lv_obj_t *canvas) {
 
-    // We want a 3x2 grid of pills.
-    // Display is 144px wide.
-    const int pill_w = 45;
-    const int pill_h = 39;
-    const int pad_x = 4;
+    // We want a 3x2 grid of pills, sized to fit the 128px-wide / MULTI_WIDGET_HEIGHT-tall area.
+    const int pill_w = 40;
+    const int pill_h = 28;
+    const int pad_x = 2;
     const int pad_y = 6;
 
-    const int start_x = 1; // (144 - (45*3 + 4*2)) / 2 = 0, shift right by 1 to center the 143px block
-    const int start_y = 0; // Starts from 0 to fill exactly 82px height (38 + 6 + 38 = 82)
+    const int start_x = (DISPLAY_WIDTH - (pill_w * 3 + pad_x * 2)) / 2;
+    const int start_y = (MULTI_WIDGET_HEIGHT - (pill_h * 2 + pad_y)) / 2;
 
     // Top row (3 pills)
     int top_y = start_y + 2;
