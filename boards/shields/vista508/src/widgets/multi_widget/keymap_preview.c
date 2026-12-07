@@ -269,22 +269,22 @@ void draw_keymap_preview(lv_obj_t *canvas) {
 
 	char label[16];
 	for (uint8_t r = 0; r < 4; r++) {
-		uint8_t L = row_left[r];
-		uint8_t R = row_right[r];
-		uint8_t total = L + R;
+		uint8_t left_n = row_left[r];
+		uint8_t right_n = row_right[r];
+		uint8_t total = left_n + right_n;
 		uint8_t kw = row_key_w[r];
 		int row_w = total * kw + (total - 2) * intra_gap + mid_gap;
 		int x = (area_w - row_w) / 2;
 		int y = y_start + r * (key_h + row_gap_y);
-		for (uint8_t i = 0; i < L; i++) {
+		for (uint8_t i = 0; i < left_n; i++) {
 			const struct zmk_behavior_binding *b = resolve_binding(row_positions[r][i]);
 			binding_to_label(b, label, sizeof(label));
 			draw_key(canvas, x, y, kw, key_h, label[0] ? label : NULL);
 			x += kw + intra_gap;
 		}
 		x += (mid_gap - intra_gap);
-		for (uint8_t i = 0; i < R; i++) {
-			const struct zmk_behavior_binding *b = resolve_binding(row_positions[r][L + i]);
+		for (uint8_t i = 0; i < right_n; i++) {
+			const struct zmk_behavior_binding *b = resolve_binding(row_positions[r][left_n + i]);
 			binding_to_label(b, label, sizeof(label));
 			draw_key(canvas, x, y, kw, key_h, label[0] ? label : NULL);
 			x += kw + intra_gap;
